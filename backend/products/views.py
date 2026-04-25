@@ -83,7 +83,7 @@ class VoiceChatView(APIView):
             
             # Merged Prompt: Transcribe + Answer in one trip to reduce latency
             audio_part = {
-                "mime_type": "audio/webm",
+                "mime_type": audio_file.content_type,
                 "data": audio_bytes
             }
             

@@ -69,7 +69,10 @@ const ChatBox = ({ productId, productName }) => {
   const startRecording = async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mediaRecorder = new MediaRecorder(stream);
+      const types = ['audio/webm', 'audio/mp4', 'audio/ogg', 'audio/wav'];
+      const supportedType = types.find(type => MediaRecorder.isTypeSupported(type)) || 'audio/webm';
+      
+      const mediaRecorder = new MediaRecorder(stream, { mimeType: supportedType });
       mediaRecorderRef.current = mediaRecorder;
       audioChunksRef.current = [];
 
@@ -80,8 +83,8 @@ const ChatBox = ({ productId, productName }) => {
       };
 
       mediaRecorder.onstop = async () => {
-        const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
-        await handleVoiceSubmit(audioBlob);
+        const audioBlob = new Blob(audioChunksRef.current, { type: supportedType });
+        await handleVoiceSubmit(audioBlob, supportedType);
       };
 
       mediaRecorder.start();
@@ -100,15 +103,15 @@ const ChatBox = ({ productId, productName }) => {
     }
   };
 
-  const handleVoiceSubmit = async (audioBlob) => {
+  const handleVoiceSubmit = async (audioBlob, mimeType) => {
     setLoading(true);
-    
-    // Optimistic UI for voice (we don't know the text yet, but show loading)
-    // We will append actual transcription later
     
     const formData = new FormData();
     formData.append('product_id', productId);
-    formData.append('audio', audioBlob, 'record.webm');
+    
+    // Determine extension based on mimeType
+    const extension = mimeType.split('/')[1].split(';')[0];
+    formData.append('audio', audioBlob, `record.${extension}`);
     formData.append('language', language);
 
     try {
