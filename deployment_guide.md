@@ -85,7 +85,64 @@ This guide provides step-by-step instructions to host your QRscanAI application 
 
 ---
 
-## Step 5: Hosting properly as Services (Advanced)
+## Step 6: Ngrok Tunneling for HTTPS and External Access
+
+To enable microphone access (which requires HTTPS) and allow external access, use ngrok for tunneling.
+
+1. **Download and Install ngrok**:
+   - Go to [ngrok.com](https://ngrok.com) and download the Windows version.
+   - Extract and place `ngrok.exe` in a folder (e.g., `C:\ngrok`).
+
+2. **Authenticate ngrok** (one-time setup):
+   ```powershell
+   cd C:\path\to\ngrok
+   .\ngrok authtoken YOUR_AUTH_TOKEN
+   ```
+   Get your auth token from ngrok dashboard.
+
+3. **Tunnel the Backend**:
+   ```powershell
+   .\ngrok http 8001
+   ```
+   Note the HTTPS URL (e.g., `https://abc123.ngrok.io`).
+
+4. **Tunnel the Frontend** (choose one option):
+   - **Development Mode**:
+     ```powershell
+     .\ngrok http 5173
+     ```
+   - **Production Mode** (after building):
+     - First build: `npm run build`
+     - Serve: `npx serve -s dist -l 3000` (or any port)
+     - Tunnel: `.\ngrok http 3000`
+
+5. **Set Environment Variables**:
+   Create a `.env` file in the backend folder or set system environment variables:
+   ```
+   FRONTEND_URL=https://your-frontend-ngrok-url.ngrok.io
+   ALLOWED_HOSTS=185.188.127.13,localhost,127.0.0.1,your-backend-ngrok-domain.ngrok.io
+   ```
+   For the frontend, create a `.env` file in the frontend folder:
+   ```
+   VITE_API_BASE_URL=https://your-backend-ngrok-url.ngrok.io
+   ```
+
+6. **Update ALLOWED_HOSTS** (if needed):
+   In `backend/config/settings.py`, ALLOWED_HOSTS is now configurable via env var. If not set, it defaults to the original values. Include your ngrok domains in the ALLOWED_HOSTS env var as shown above.
+
+7. **Restart Services**:
+   - Restart backend and frontend after setting env vars.
+   - If FRONTEND_URL changed, regenerate QR codes: In Django shell, run `python manage.py shell` and execute:
+     ```python
+     from products.models import Product
+     for p in Product.objects.all():
+         p.save()  # This regenerates QR with new URL
+     ```
+   - Or reseed data: `python manage.py shell < seed_data.py`
+
+---
+
+## Step 7: Hosting properly as Services (Advanced)
 
 To keep the apps running after you close the RDP window, use **PM2**:
 1. Install PM2: `npm install -g pm2`

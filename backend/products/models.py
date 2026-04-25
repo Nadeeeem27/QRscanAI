@@ -5,6 +5,7 @@ import qrcode
 from io import BytesIO
 from django.core.files import File
 from django.db import models
+from django.conf import settings
 
 class Product(models.Model):
     name = models.CharField(max_length=255)
@@ -28,7 +29,7 @@ class Product(models.Model):
                 border=4,
             )
             # The URL to the frontend product page
-            qr.add_data(f"http://localhost:5173/product/{self.qr_code}")
+            qr.add_data(f"{settings.FRONTEND_URL}/product/{self.qr_code}")
             qr.make(fit=True)
             img = qr.make_image(fill_color="black", back_color="white")
             
