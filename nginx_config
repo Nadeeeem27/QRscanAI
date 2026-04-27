@@ -1,0 +1,47 @@
+server {
+    listen 80;
+    server_name alvoice.localhost.com;
+
+    # Redirect all HTTP traffic to HTTPS
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+
+server {
+    listen 443 ssl;
+    server_name alvoice.localhost.com;
+
+    # SSL configuration (Certbot will fill these in automatically)
+    # ssl_certificate /etc/letsencrypt/live/alvoice.localhost.com/fullchain.pem;
+    # ssl_certificate_key /etc/letsencrypt/live/alvoice.localhost.com/privkey.pem;
+
+    client_max_body_size 20M;
+
+    # Backend API and Admin
+    location /api/ {
+        proxy_pass http://127.0.0.1:8001;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    location /admin/ {
+        proxy_pass http://127.0.0.1:8001;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+
+    # Media files (essential for QR codes)
+    location /media/ {
+        alias /var/www/QRscanAI/backend/media/;
+    }
+
+    # Frontend Static Build
+    location / {
+        root /var/www/QRscanAI/backend/frontend_dist;
+        index index.html;
+        try_files $uri $uri/ /index.html;
+    }
+}
