@@ -1,6 +1,6 @@
 server {
     listen 80;
-    server_name alvoice.localhost.com;
+    server_name ai.hitechdata.net;
 
     # Redirect all HTTP traffic to HTTPS
     location / {
@@ -10,11 +10,11 @@ server {
 
 server {
     listen 443 ssl;
-    server_name alvoice.localhost.com;
+    server_name ai.hitechdata.net;
 
     # SSL configuration (Certbot will fill these in automatically)
-    # ssl_certificate /etc/letsencrypt/live/alvoice.localhost.com/fullchain.pem;
-    # ssl_certificate_key /etc/letsencrypt/live/alvoice.localhost.com/privkey.pem;
+    # ssl_certificate /etc/letsencrypt/live/ai.hitechdata.net/fullchain.pem;
+    # ssl_certificate_key /etc/letsencrypt/live/ai.hitechdata.net/privkey.pem;
 
     client_max_body_size 20M;
 
@@ -31,6 +31,7 @@ server {
         proxy_pass http://127.0.0.1:8001;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
     }
 
     # Media files (essential for QR codes)
@@ -40,7 +41,7 @@ server {
 
     # Frontend Static Build
     location / {
-        root /var/www/QRscanAI/backend/frontend_dist;
+        root /var/www/QRscanAI/frontend/dist;
         index index.html;
         try_files $uri $uri/ /index.html;
     }

@@ -1,4 +1,0 @@
-ai.hitechdata.net {
-    # Reverse proxy to the Django server running on port 8001
-    reverse_proxy localhost:8001
-}
