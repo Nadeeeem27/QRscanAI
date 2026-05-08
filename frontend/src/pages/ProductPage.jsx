@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import axios from 'axios';
-import { Tag, Package, Cpu } from 'lucide-react';
+import { Info, LayoutGrid } from 'lucide-react';
 import ChatBox from '../components/ChatBox';
 import './ProductPage.css';
 
@@ -27,48 +27,52 @@ const ProductPage = () => {
 
   if (loading) {
     return (
-      <div className="container center-all">
-        <div className="spinner" style={{ borderColor: 'var(--border-color)', borderTopColor: 'var(--primary-color)' }}></div>
+      <div className="light-theme loader-container">
+        <div className="loader-spinner"></div>
+        <p style={{ color: 'var(--text-secondary)', fontWeight: 500 }}>Fetching product details...</p>
       </div>
     );
   }
 
   if (error || !product) {
     return (
-      <div className="container center-all">
-        <div className="error-card fade-in">
-          <h2>Oops!</h2>
-          <p>{error}</p>
+      <div className="light-theme loader-container">
+        <div className="error-container animate-in">
+          <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>😕</div>
+          <h2 style={{ marginBottom: '0.5rem' }}>Oops!</h2>
+          <p style={{ color: 'var(--text-secondary)' }}>{error}</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="container bg-gradient">
-      <div className="product-header fade-in">
-        <div className="brand-badge">{product.brand}</div>
-        <h1 className="product-name">{product.name}</h1>
-        <div className="price-tag">${product.price}</div>
-      </div>
+    <div className="light-theme product-page-wrapper">
+      <div className="product-container">
+        <div className="product-card animate-in">
+          <div className="product-hero">
+            <span className="brand-badge">{product.brand}</span>
+            <h1 className="product-name">{product.name}</h1>
+            <div className="price-tag">₹{product.price.toLocaleString()}</div>
+          </div>
 
-      <div className="product-content fade-in" style={{ animationDelay: '0.1s' }}>
-        <p className="description">{product.description}</p>
-        
-        <div className="specs-section">
-          <h3>Specifications</h3>
-          <div className="specs-grid">
-            {product.specs && Object.entries(product.specs).map(([key, value]) => (
-              <div key={key} className="spec-item">
-                <div className="spec-icon">
-                  <Package size={16} />
-                </div>
-                <div className="spec-details">
-                  <span className="spec-key">{key}</span>
-                  <span className="spec-value">{value}</span>
-                </div>
+          <div className="product-info">
+            <div className="description-section">
+              <h3 className="specs-title"><Info size={20} /> About this product</h3>
+              <p className="description-text">{product.description}</p>
+            </div>
+            
+            <div className="specs-section">
+              <h3 className="specs-title"><LayoutGrid size={20} /> Specifications</h3>
+              <div className="specs-grid">
+                {product.specs && Object.entries(product.specs).map(([key, value]) => (
+                  <div key={key} className="spec-card">
+                    <span className="spec-label">{key}</span>
+                    <span className="spec-data">{value}</span>
+                  </div>
+                ))}
               </div>
-            ))}
+            </div>
           </div>
         </div>
       </div>

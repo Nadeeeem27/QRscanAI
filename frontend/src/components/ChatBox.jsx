@@ -33,10 +33,12 @@ const ChatBox = ({ productId, productName }) => {
   // Handle language change - update initial message if it's the only one
   useEffect(() => {
     if (messages.length === 1 && messages[0].sender === 'bot') {
-      const greeting = language === 'ml' 
-        ? `ഹായ്! ഞാൻ ${productName}-ന്റെ AI അസിസ്റ്റന്റാണ്. ഇതിനെക്കുറിച്ച് എന്ത് വേണമെങ്കിലും നിങ്ങൾക്ക് എന്നോട് ചോദിക്കാം!`
-        : `Hi! I'm the AI assistant for ${productName}. You can ask me anything about it!`;
-      setMessages([{ sender: 'bot', text: greeting }]);
+      const greetings = {
+        ml: `ഹായ്! ഞാൻ ${productName}-ന്റെ AI അസിസ്റ്റന്റാണ്. ഇതിനെക്കുറിച്ച് എന്ത് വേണമെങ്കിലും നിങ്ങൾക്ക് എന്നോട് ചോദിക്കാം!`,
+        en: `Hi! I'm the AI assistant for ${productName}. You can ask me anything about it!`,
+        ar: `مرحباً! أنا مساعد الذكاء الاصطناعي لـ ${productName}. يمكنك سؤالي عن أي شيء يتعلق به!`
+      };
+      setMessages([{ sender: 'bot', text: greetings[language] || greetings.en }]);
     }
   }, [language, productName]);
 
@@ -167,6 +169,7 @@ const ChatBox = ({ productId, productName }) => {
           >
             <option value="ml">മലയാളം</option>
             <option value="en">English</option>
+            <option value="ar">العربية</option>
           </select>
           <button className="close-btn" onClick={() => setIsOpen(false)}>×</button>
         </div>
