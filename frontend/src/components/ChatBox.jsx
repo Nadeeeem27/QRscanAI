@@ -7,20 +7,24 @@ const ChatBox = ({ productId, productName }) => {
   const [messages, setMessages] = useState([
     {
       sender: 'bot',
-      text: `ഹായ്! ഞാൻ ${productName}-ന്റെ AI അസിസ്റ്റന്റാണ്. ഇതിനെക്കുറിച്ച് എന്ത് വേണമെങ്കിലും നിങ്ങൾക്ക് എന്നോട് ചോദിക്കാം!`,
+      text: `Hi! I'm the AI assistant for ${productName}. You can ask me anything about it!`,
     }
   ]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
-  const [language, setLanguage] = useState('ml');
+  const [language, setLanguage] = useState('en');
   
   // Voice states
   const [isRecording, setIsRecording] = useState(false);
-  
+  const [recordingTime, setRecordingTime] = useState(0);
+  const [pendingAudioUrl, setPendingAudioUrl] = useState('');
+  const [audioPlaybackError, setAudioPlaybackError] = useState(false);
+
   const messagesEndRef = useRef(null);
   const mediaRecorderRef = useRef(null);
   const audioChunksRef = useRef([]);
+  const audioRef = useRef(null);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -41,6 +45,32 @@ const ChatBox = ({ productId, productName }) => {
       setMessages([{ sender: 'bot', text: greetings[language] || greetings.en }]);
     }
   }, [language, productName]);
+
+  useEffect(() => {
+    let timer;
+    if (isRecording) {
+      timer = setInterval(() => setRecordingTime((prev) => prev + 1), 1000);
+    } else {
+      setRecordingTime(0);
+    }
+    return () => clearInterval(timer);
+  }, [isRecording]);
+
+  const formatDuration = (seconds) => {
+    const minutes = Math.floor(seconds / 60).toString().padStart(2, '0');
+    const secs = Math.floor(seconds % 60).toString().padStart(2, '0');
+    return `${minutes}:${secs}`;
+  };
+
+  useEffect(() => {
+    return () => {
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current.src = '';
+        audioRef.current = null;
+      }
+    };
+  }, []);
 
   // Handle standard text chat
   const handleSend = async (e) => {
@@ -102,11 +132,54 @@ const ChatBox = ({ productId, productName }) => {
     }
   };
 
+  const playVoiceResponse = async (audioBase64) => {
+    try {
+      const binary = atob(audioBase64);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i += 1) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      const audioBlob = new Blob([bytes], { type: 'audio/mpeg' });
+      const audioUrl = URL.createObjectURL(audioBlob);
+      const audio = audioRef.current;
+
+      if (!audio) {
+        console.warn('Audio element is not available for playback.');
+        return false;
+      }
+
+      audio.src = audioUrl;
+      audio.preload = 'auto';
+      audio.playsInline = true;
+      audio.muted = false;
+      audio.autoplay = true;
+      audio.setAttribute('playsinline', '');
+
+      const cleanupAudioUrl = () => {
+        URL.revokeObjectURL(audioUrl);
+        setPendingAudioUrl('');
+        setAudioPlaybackError(false);
+      };
+
+      audio.onended = cleanupAudioUrl;
+      audio.onerror = () => {
+        setPendingAudioUrl(audioUrl);
+        setAudioPlaybackError(true);
+      };
+
+      setPendingAudioUrl('');
+      setAudioPlaybackError(false);
+      await audio.play();
+      return true;
+    } catch (err) {
+      console.warn('Voice playback failed:', err);
+      setAudioPlaybackError(true);
+      return false;
+    }
+  };
+
   const handleVoiceSubmit = async (audioBlob) => {
     setLoading(true);
-    
-    // Optimistic UI for voice (we don't know the text yet, but show loading)
-    // We will append actual transcription later
     
     const formData = new FormData();
     formData.append('product_id', productId);
@@ -118,23 +191,19 @@ const ChatBox = ({ productId, productName }) => {
         headers: { 'Content-Type': 'multipart/form-data' }
       });
       
-      // Alternative: Append to formData directly
-      // formData.append('language', language);
-      
       const { question, answer, audio_base64 } = response.data;
       
-      // Append user transcription and bot answer
       setMessages(prev => [
         ...prev, 
         { sender: 'user', text: question },
         { sender: 'bot', text: answer }
       ]);
-      
-      // Play Audio automatically
+
       if (audio_base64) {
-        const audio = new Audio(`data:audio/mp3;base64,${audio_base64}`);
-        audio.playbackRate = 1.15; // Increased speed for natural flow
-        audio.play();
+        const played = await playVoiceResponse(audio_base64);
+        if (!played && audioRef.current) {
+          setPendingAudioUrl(audioRef.current.src);
+        }
       }
 
     } catch (error) {
@@ -190,36 +259,63 @@ const ChatBox = ({ productId, productName }) => {
             </div>
           </div>
         )}
+        {pendingAudioUrl && (
+          <div className="message-row bot audio-fallback-row">
+            <div className="message-bubble bot audio-fallback-bubble">
+              <button
+                type="button"
+                className="audio-playback-button"
+                onClick={async () => {
+                  try {
+                    await audioRef.current?.play();
+                    setPendingAudioUrl('');
+                    setAudioPlaybackError(false);
+                  } catch (err) {
+                    console.warn('Manual audio playback failed:', err);
+                  }
+                }}
+              >
+                {language === 'ml' ? 'വോയ്സ് വീണ്ടും പ്ലേ ചെയ്യൂ' : 'Play voice response'}
+              </button>
+            </div>
+          </div>
+        )}
+        <audio ref={audioRef} style={{ display: 'none' }} playsInline />
         <div ref={messagesEndRef} />
       </div>
 
-      <form className="chat-input-area" onSubmit={handleSend} style={{ alignItems: 'center' }}>
-        <input
-          type="text"
-          className="chat-input"
-          placeholder={
-            isRecording 
-              ? (language === 'ml' ? "ശ്രദ്ധിക്കുന്നു..." : "Listening...") 
-              : (language === 'ml' ? "ഒരു ചോദ്യം ചോദിക്കൂ..." : "Ask a question...")
-          }
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          disabled={isRecording || loading}
-        />
-        
-        {isRecording ? (
-          <button type="button" className="mic-btn recording" onClick={stopRecording}>
-            <Square size={16} fill="white" />
-          </button>
-        ) : (
-          <button type="button" className="mic-btn" onClick={startRecording} disabled={loading || input.trim().length > 0}>
-            <Mic size={18} />
-          </button>
-        )}
+      <form className="chat-input-area" onSubmit={handleSend}>
+        <div className="chat-input-row">
+          {isRecording ? (
+            <button type="button" className="record-control" onClick={stopRecording}>
+              <span className="record-dot" />
+              <span>{language === 'ml' ? 'റിക്കോർഡിങ്' : 'Recording'}</span>
+              <strong>{formatDuration(recordingTime)}</strong>
+              <Square size={14} />
+            </button>
+          ) : (
+            <button type="button" className="mic-btn" onClick={startRecording} disabled={loading || input.trim().length > 0}>
+              <Mic size={18} />
+            </button>
+          )}
 
-        <button type="submit" className="send-btn" disabled={loading || isRecording || !input.trim()}>
-          <Send size={18} />
-        </button>
+          <input
+            type="text"
+            className="chat-input"
+            placeholder={
+              isRecording 
+                ? (language === 'ml' ? "ശ്രദ്ധിക്കുന്നു..." : "Listening...") 
+                : (language === 'ml' ? "ഒരു ചോദ്യം ചോദിക്കൂ..." : "Ask a question...")
+            }
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            disabled={isRecording || loading}
+          />
+
+          <button type="submit" className="send-btn" disabled={loading || isRecording || !input.trim()}>
+            <Send size={16} />
+          </button>
+        </div>
       </form>
     </div>
   );

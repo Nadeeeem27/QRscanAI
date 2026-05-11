@@ -11,6 +11,21 @@ const ProductPage = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
+  // Helper function to render spec values (handles objects, arrays, etc.)
+  const renderSpecValue = (value) => {
+    if (value === null || value === undefined) return 'N/A';
+    if (typeof value === 'object') {
+      if (Array.isArray(value)) {
+        return value.join(', ');
+      }
+      // For objects, format as readable text
+      return Object.entries(value)
+        .map(([k, v]) => `${k}: ${v}`)
+        .join(', ');
+    }
+    return String(value);
+  };
+
   useEffect(() => {
     const fetchProduct = async () => {
       try {
@@ -67,8 +82,8 @@ const ProductPage = () => {
               <div className="specs-grid">
                 {product.specs && Object.entries(product.specs).map(([key, value]) => (
                   <div key={key} className="spec-card">
-                    <span className="spec-label">{key}</span>
-                    <span className="spec-data">{value}</span>
+                    <span className="spec-label">{key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}</span>
+                    <span className="spec-data">{renderSpecValue(value)}</span>
                   </div>
                 ))}
               </div>
